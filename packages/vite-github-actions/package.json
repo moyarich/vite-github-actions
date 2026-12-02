@@ -22,9 +22,26 @@
     "vite": "^7.0.0 || ^8.0.0"
   },
   "devDependencies": {
-    "vite": "^7.3.7"
-  },
-  "dependencies": {
+    "vite": "^7.3.7",
     "typescript": "^5.9.2"
+  },
+  "author": "Moya Richards",
+  "keywords": [
+    "vite",
+    "github-actions",
+    "build"
+  ],
+  "homepage": "https://github.com/moyarich/vite-github-actions/tree/main/packages/vite-github-actions#readme",
+  "bugs": {
+    "url": "https://github.com/moyarich/vite-github-actions/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moyarich/vite-github-actions.git",
+    "directory": "packages/vite-github-actions"
+  },
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24"
   }
 }
