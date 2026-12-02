@@ -19,5 +19,24 @@
     "test": "vitest run",
     "test:watch": "vitest"
   },
-  "devDependencies": {}
+  "devDependencies": {},
+  "author": "Moya Richards",
+  "keywords": [
+    "example",
+    "typescript",
+    "library"
+  ],
+  "homepage": "https://github.com/moyarich/vite-github-actions/tree/main/packages/example#readme",
+  "bugs": {
+    "url": "https://github.com/moyarich/vite-github-actions/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moyarich/vite-github-actions.git",
+    "directory": "packages/example"
+  },
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24"
+  }
 }
