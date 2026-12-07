@@ -1,9 +1,9 @@
 name: "Release / Package Assets"
 
 run-name: >-
-  Package release · ${{ inputs.package }} · ${{ inputs.selection-source }} · ${{
-  inputs.selection-source == 'manual' && inputs.version-mode || 'existing
-  versions' }} · dry-run=${{ inputs.dry-run }}
+  Package release · ${{ inputs.package }} · ${{ inputs.selection-source }} ·
+  ${{ inputs.selection-source == 'manual' && inputs.version-mode || 'existing versions' }} ·
+  dry-run=${{ inputs.dry-run }}
 
 on:
   workflow_dispatch:
@@ -13,8 +13,7 @@ on:
         type: boolean
         default: true
       workspace-tools-source:
-        description: "Optional override: registry:npm:<version>, checkout:current, or
-          checkout:upstream;branch:<ref>. Blank uses the workflow revision."
+        description: "Optional override: registry:npm:<version>, checkout:current, or checkout:upstream;branch:<ref>. Blank uses the workflow revision."
         type: string
         required: false
         default: ""
@@ -25,20 +24,19 @@ on:
         default: all
         options:
           - all
-          - packages/example
-          - packages/vite-github-actions
+          - "packages/example"
       selection-source:
         description: Select existing release drafts or manually resolve package versions
         type: choice
         required: true
         default: drafts
-        options: [ drafts, manual ]
+        options: [drafts, manual]
       version-mode:
         description: Resolve each package version (manual selection only)
         type: choice
         required: true
         default: package-json
-        options: [ auto, bump, package-json, exact ]
+        options: [auto, bump, package-json, exact]
       initial-version:
         description: Initial release version for manual auto mode
         type: string
@@ -49,15 +47,14 @@ on:
         type: choice
         required: true
         default: patch
-        options: [ patch, minor, major, prepatch, preminor, premajor, prerelease ]
+        options: [patch, minor, major, prepatch, preminor, premajor, prerelease]
       exact-version:
         description: Version for manual exact mode (all selected packages)
         type: string
         required: false
         default: ""
       commit-version-changes:
-        description: Commit prepared versions and lockfile before release (manual
-          selection only)
+        description: Commit prepared versions and lockfile before release (manual selection only)
         type: boolean
         required: true
         default: false
