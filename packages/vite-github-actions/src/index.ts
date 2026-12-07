@@ -4,6 +4,8 @@ import {
   globSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
+  writeFileSync,
   lstatSync,
   rmSync,
   statSync,
@@ -19,6 +21,7 @@ import {
   sep,
 } from "node:path";
 import type { Plugin } from "vite";
+import { transform } from "esbuild";
 
 /** A file glob and destination template, relative to projectRoot. */
 export interface FileMapping {
@@ -27,13 +30,20 @@ export interface FileMapping {
   to: string;
 }
 
+export interface BuildInput extends FileMapping {
+  /** Override the default bundling behavior for this input. */
+  bundle?: boolean;
+}
+
 export interface GithubActionsOptions {
   /** Base directory for input and output, like Vite's root. */
   root?: string;
   /** Build configuration, following Vite's build/input conventions. */
   build?: {
     /** Source glob to destination mappings. */
-    input?: FileMapping[];
+    input?: BuildInput[];
+    /** Bundle sources by default; false transpiles files independently. */
+    bundle?: boolean;
     /** Node.js target. */
     target?: string;
     /** Bundle imported packages rather than externalizing them. */
@@ -118,6 +128,7 @@ export function githubActions(options: GithubActionsOptions = {}): Plugin {
   const staging = safe(root, ".vite-github-actions-build");
   let built: ResolvedFile[] = [];
   let copied: ResolvedFile[] = [];
+  let transpiled: ResolvedFile[] = [];
   let outputNames: Record<string, string> = {};
   return {
     name: "vite-github-actions",
@@ -132,10 +143,17 @@ export function githubActions(options: GithubActionsOptions = {}): Plugin {
       return null;
     },
     config() {
-      built = mappingFiles(root, options.build?.input ?? []);
+      const inputs = options.build?.input ?? [];
+      const shouldBundle = (input: BuildInput) =>
+        input.bundle ?? options.build?.bundle ?? true;
+      built = mappingFiles(root, inputs.filter(shouldBundle));
+      transpiled = mappingFiles(
+        root,
+        inputs.filter((input) => !shouldBundle(input)),
+      );
       copied = mappingFiles(root, options.copy ?? []);
-      assertDistinct([...built, ...copied]);
-      if (!built.length && !copied.length)
+      assertDistinct([...built, ...transpiled, ...copied]);
+      if (!built.length && !transpiled.length && !copied.length)
         throw new Error("Provide build.input or copy");
       // Keep shared chunks and assets inside the common distribution tree.
       // Otherwise entries under actions/<name>/ would import ../../_chunks
@@ -194,7 +212,24 @@ export function githubActions(options: GithubActionsOptions = {}): Plugin {
         },
       };
     },
-    writeBundle() {
+    async writeBundle() {
+      for (const file of transpiled) {
+        const extension = extname(file.source);
+        const loader =
+          extension === ".tsx" ? "tsx" :
+          extension === ".jsx" ? "jsx" :
+          [".ts", ".mts", ".cts"].includes(extension) ? "ts" :
+          [".js", ".mjs", ".cjs"].includes(extension) ? "js" : undefined;
+        if (!loader) throw new Error("Unsupported build source: " + file.source);
+        const result = await transform(readFileSync(file.source, "utf8"), {
+          loader,
+          sourcefile: file.source,
+          target: options.build?.target ?? "node24",
+          format: extname(file.destination) === ".cjs" ? "cjs" : "esm",
+        });
+        mkdirSync(dirname(file.destination), { recursive: true });
+        writeFileSync(file.destination, result.code);
+      }
       for (const file of copied) {
         if (file.source === file.destination) continue;
         mkdirSync(dirname(file.destination), { recursive: true });
