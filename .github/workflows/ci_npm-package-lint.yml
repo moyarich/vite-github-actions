@@ -51,3 +51,4 @@ jobs:
     with:
       checkout-sha: ${{ inputs.checkout-sha }}
       expected-author: "Moya Richards"
+      browser-only-packages: "[]"
