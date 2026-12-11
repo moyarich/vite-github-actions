@@ -18,6 +18,7 @@ on:
         options:
           - all
           - packages/example
+          - packages/vite-github-actions
       target-branch:
         description: Release target branch
         required: true
