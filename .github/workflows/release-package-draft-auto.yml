@@ -2,16 +2,17 @@ name: "Release / Package Draft Auto"
 
 run-name: >-
   Release draft · ${{ github.event_name == 'workflow_dispatch' &&
-  (inputs.dry-run && 'Preview' || 'Update') || 'Push' }} · ${{ github.event_name
-  == 'workflow_dispatch' && (inputs.package == 'all' && 'all packages' ||
-  inputs.package) || 'changed packages' }} · ${{ github.event_name ==
-  'workflow_dispatch' && (inputs.version-mode == 'exact' && format('exact {0}',
-  inputs.exact-version) || inputs.version-mode == 'bump' && format('bump {0}',
-  inputs.version-bump) || inputs.version-mode) || 'auto' }}
+  (inputs.dry-run && 'Preview' || 'Update') || 'Push' }} ·
+  ${{ github.event_name == 'workflow_dispatch' &&
+  (inputs.package == 'all' && 'all packages' || inputs.package) || 'changed packages' }} ·
+  ${{ github.event_name == 'workflow_dispatch' &&
+  (inputs.version-mode == 'exact' && format('exact {0}', inputs.exact-version) ||
+  inputs.version-mode == 'bump' && format('bump {0}', inputs.version-bump) ||
+  inputs.version-mode) || 'auto' }}
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
     inputs:
       show-input-summary:
@@ -19,8 +20,7 @@ on:
         type: boolean
         default: true
       workspace-tools-source:
-        description: "Optional override: registry:npm:<version>, checkout:current, or
-          checkout:upstream;branch:<ref>. Blank uses the workflow revision."
+        description: "Optional override: registry:npm:<version>, checkout:current, or checkout:upstream;branch:<ref>. Blank uses the workflow revision."
         type: string
         required: false
         default: ""
@@ -37,7 +37,6 @@ on:
         options:
           - all
           - packages/example
-          - packages/vite-github-actions
       version-mode:
         description: Version mode (auto uses shared release planning for npm packages)
         required: true
@@ -67,14 +66,12 @@ on:
         default: ""
         type: string
       changesets-state:
-        description: Optional verified publication state and approved targets (JSON; no
-          credentials)
+        description: Optional verified publication state and approved targets (JSON; no credentials)
         required: false
         default: ""
         type: string
       changed-packages-only:
-        description: Skip unchanged tagged packages in explicit version modes when
-          drafting all
+        description: Skip unchanged tagged packages in explicit version modes when drafting all
         required: true
         default: true
         type: boolean
@@ -159,11 +156,8 @@ jobs:
       heading: "release-draft · Run parameters"
 
   discover-packages:
-    needs: [ route, dispatch-input-summary ]
-    if: ${{ always() && needs.route.result == 'success' &&
-      needs.route.outputs.pr-number == '' &&
-      (needs.dispatch-input-summary.result == 'success' ||
-      needs.dispatch-input-summary.result == 'skipped') }}
+    needs: [route, dispatch-input-summary]
+    if: ${{ always() && needs.route.result == 'success' && needs.route.outputs.pr-number == '' && (needs.dispatch-input-summary.result == 'success' || needs.dispatch-input-summary.result == 'skipped') }}
     name: Discover publishable packages
     permissions:
       contents: read
@@ -172,8 +166,7 @@ jobs:
     with:
       packages-directory: packages
       use-workspaces: true
-      include-root-package: ${{ github.event_name == 'workflow_dispatch' &&
-        inputs.include-root-package == true }}
+      include-root-package: ${{ github.event_name == 'workflow_dispatch' && inputs.include-root-package == true }}
       require-publish-config: false
       workspace-tools-source: ${{ inputs.workspace-tools-source }}
 
@@ -187,20 +180,16 @@ jobs:
     with:
       packages-json: ${{ needs.discover-packages.outputs.packages }}
       ignored-paths-json: '[".github/workflows/release-package-draft-auto.yml"]'
-      package: ${{ github.event_name == 'workflow_dispatch' && inputs.package || 'all'
-        }}
-      changed-packages-only: ${{ github.event_name == 'workflow_dispatch' &&
-        inputs.changed-packages-only || false }}
+      package: ${{ github.event_name == 'workflow_dispatch' && inputs.package ||
+        'all' }}
+      changed-packages-only: ${{ github.event_name == 'workflow_dispatch' && inputs.changed-packages-only || false }}
       event-name: ${{ github.event_name }}
       before-sha: ${{ github.event.before || '' }}
       after-sha: ${{ github.sha }}
       target-branch: ${{ github.ref_name }}
-      version-mode: ${{ github.event_name == 'workflow_dispatch' &&
-        inputs.version-mode || 'auto' }}
-      version-bump: ${{ github.event_name == 'workflow_dispatch' &&
-        inputs.version-bump || '' }}
-      exact-version: ${{ github.event_name == 'workflow_dispatch' &&
-        inputs.exact-version || '' }}
+      version-mode: ${{ github.event_name == 'workflow_dispatch' && inputs.version-mode || 'auto' }}
+      version-bump: ${{ github.event_name == 'workflow_dispatch' && inputs.version-bump || '' }}
+      exact-version: ${{ github.event_name == 'workflow_dispatch' && inputs.exact-version || '' }}
 
   draft-package:
     name: "package: ${{ matrix.name }} | dir: ${{ matrix.directory }}"
@@ -214,7 +203,8 @@ jobs:
           needs.select-packages.outputs.has-packages == 'true' }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.select-packages.outputs.matrix || '{"include":[]}') }}
+      matrix: ${{ fromJSON(needs.select-packages.outputs.matrix ||
+        '{"include":[]}') }}
     concurrency:
       group: draft-package-${{ github.repository }}-${{ matrix.directory }}
       cancel-in-progress: false
@@ -231,15 +221,12 @@ jobs:
       version-bump: ${{ needs.select-packages.outputs.version-bump }}
       exact-version: ${{ needs.select-packages.outputs.exact-version }}
       release-tag: ""
-      changesets-state: ${{ github.event_name == 'workflow_dispatch' &&
-        inputs.changesets-state || '' }}
+      changesets-state: ${{ github.event_name == 'workflow_dispatch' && inputs.changesets-state || '' }}
       # Root packages use conventional repository releases; workspace packages
       # retain package-scoped tags and changelogs.
       tag-prefix: ${{ matrix.directory == '.' && 'v' || format('{0}@', matrix.name) }}
-      release-name: ${{ matrix.directory == '.' && 'v$RESOLVED_VERSION' || format('{0}
-        v$RESOLVED_VERSION', matrix.name) }}
-      changelog-path: ${{ matrix.directory == '.' && 'CHANGELOG.md' ||
-        format('{0}/CHANGELOG.md', matrix.directory) }}
+      release-name: ${{ matrix.directory == '.' && 'v$RESOLVED_VERSION' || format('{0} v$RESOLVED_VERSION', matrix.name) }}
+      changelog-path: ${{ matrix.directory == '.' && 'CHANGELOG.md' || format('{0}/CHANGELOG.md', matrix.directory) }}
       package-name: ${{ matrix.directory == '.' && 'root' || matrix.name }}
       package-directory: ${{ matrix.directory }}
       dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run == true }}
