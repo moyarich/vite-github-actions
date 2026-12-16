@@ -43,6 +43,26 @@ The directory names above belong to the example consumer, not the plugin. Neithe
 
 Directories in `to` are indicated by a trailing slash or by omitting the destination extension. Destination collisions are rejected; unmatched globs fail rather than silently omitting expected files.
 
+
+## Per-input bundling
+
+`build.bundle` defaults to `true`. Each input can override it independently:
+
+```ts
+githubActions({
+  build: {
+    bundle: true,
+    input: [
+      { from: "src/cli.ts", to: "dist/cli.mjs" },
+      { from: "src/utils/*.ts", to: "dist/utils/{name}.js", bundle: false },
+    ],
+  },
+  copy: [{ from: "schemas/*.json", to: "dist/schemas/{name}.json" }],
+});
+```
+
+Bundled inputs share the Vite build. Unbundled inputs are transpiled independently; imports are not resolved or rewritten, so consumers must preserve compatible import paths and provide dependencies. Copy mappings preserve file contents unchanged. `bundleDependencies` still controls dependency externalization for bundled inputs.
+
 ## Copy-only project
 
 ```ts

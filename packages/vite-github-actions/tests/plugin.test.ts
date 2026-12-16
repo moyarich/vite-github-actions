@@ -102,4 +102,61 @@ describe("generic Vite builds and copies", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+  it("supports mixed bundled and unbundled inputs with a global default", async () => {
+    await fixture(async (root, write) => {
+      write("src/helper.ts", "export const value: number = 42;");
+      write("src/runner.ts", 'import { value } from "./helper"; console.log(value);');
+      write("src/module.ts", 'import { value } from "./helper.js"; export const result: number = value;');
+      write("src/raw.ts", "export const raw: number = 1;");
+      await build({
+        configFile: false,
+        plugins: [
+          githubActions({
+            root,
+            build: {
+              bundle: false,
+              input: [
+                { from: "src/runner.ts", to: "dist/runner.mjs", bundle: true },
+                { from: "src/module.ts", to: "dist/module.js" },
+                { from: "src/helper.ts", to: "dist/helper.js" },
+              ],
+            },
+            copy: [{ from: "src/raw.ts", to: "dist/raw.ts" }],
+          }),
+        ],
+      });
+      const runner = readFileSync(join(root, "dist/runner.mjs"), "utf8");
+      expect(runner).toContain("42");
+      expect(runner).not.toMatch(/from ["']\.\/helper/);
+      const module = readFileSync(join(root, "dist/module.js"), "utf8");
+      expect(module).toContain("./helper.js");
+      expect(module).not.toContain(": number");
+      expect(readFileSync(join(root, "dist/raw.ts"), "utf8")).toBe(
+        "export const raw: number = 1;",
+      );
+    });
+  });
+
+  it("allows an unbundled input to override the bundled default", async () => {
+    await fixture(async (root, write) => {
+      write("src/module.ts", "export const value: number = 1;");
+      await build({
+        configFile: false,
+        plugins: [
+          githubActions({
+            root,
+            build: {
+              input: [
+                { from: "src/module.ts", to: "dist/module.mjs", bundle: false },
+              ],
+            },
+          }),
+        ],
+      });
+      expect(readFileSync(join(root, "dist/module.mjs"), "utf8")).not.toContain(
+        ": number",
+      );
+    });
+  });
+
 });
